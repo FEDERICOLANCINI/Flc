@@ -1,8 +1,8 @@
 // App FLC: la pagina e le icone restano sul telefono, così si apre subito anche senza rete.
 // I dati della scheda NON passano da qui: li gestisce la pagina (copia sul telefono + invio al foglio).
-const CACHE = 'flc-app-v2';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
+const CACHE = 'flc-app-v3';
+const FILES = ['./', './index.html', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);

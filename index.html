@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#e7e8e9">
 <title>FLC</title>
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,8 +26,9 @@
     background_color: '#141518', theme_color: '#141518',
     icons: [['icon-192.png','192x192','any'],['icon-512.png','512x512','any'],['icon-maskable-192.png','192x192','maskable'],['icon-maskable-512.png','512x512','maskable']]
       .map(([s, z, p]) => ({ src: base + s, sizes: z, type: 'image/png', purpose: p })) };
-  const l = document.querySelector('link[rel=manifest]');
-  if (l) l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(m));
+  const l = document.createElement('link'); l.rel = 'manifest';
+  l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(m));
+  document.head.appendChild(l);
 })();
 </script>
 
@@ -348,7 +348,7 @@ function load(){
   params(p=>{
     S.a=p.a||'';
     if(!S.foglio)S.foglio=p.foglio||'';
-    if(API&&!S.a){$('#hdr').innerHTML='<div class="load">Apri il link personale che ti ha mandato il coach.</div>';return}
+    if(API&&!S.a){askCode();return}
     if(!D){const c=cacheGet();if(c){D=c.d;S.copia=c.t;boot()}}
     S.agg=true;syncInfo();
     fetchData(d=>{
@@ -362,6 +362,20 @@ function load(){
       $('#hdr').innerHTML=`<div class="load">${isNet(err)?'Niente rete e nessuna copia sul telefono: riprova quando sei connesso.':'Non riesco a leggere il foglio: '+esc(err.message)}</div>`;
     });
   });
+}
+/* App aperta senza codice (es. icona sulla Home di iPhone creata prima della correzione):
+   l'atleta incolla il link del coach una volta, poi l'icona lo ricorda. */
+function askCode(){
+  $('#app').innerHTML='';
+  $('#hdr').innerHTML=`<div class="load" style="padding:60px 8px"><p style="margin:0 0 14px">Incolla qui il link personale che ti ha mandato il coach.</p>
+  <input id="lnk" type="url" inputmode="url" autocomplete="off" placeholder="https://federicolancini.github.io/Flc/?a=…" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px">
+  <button id="lnkgo" type="button" style="margin-top:12px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700;font-size:16px">Apri la mia scheda</button>
+  <p id="lnkerr" style="color:#d93a3a;font-size:13px;margin:8px 0 0"></p></div>`;
+  $('#lnkgo').onclick=()=>{const t=String($('#lnk').value||'').trim();let a='';
+    try{a=new URL(t).searchParams.get('a')||''}catch(e){const m=/[?&]a=([^&\s#]+)/.exec(t);a=m?decodeURIComponent(m[1]):(/^[a-z0-9-]{4,}$/i.test(t)?t:'')}
+    if(!a){$('#lnkerr').textContent='Non trovo il codice nel link: incolla il link intero che ti ha mandato il coach.';return}
+    try{localStorage.setItem('scheda-a',a)}catch(e){}
+    location.replace(location.pathname+'?a='+encodeURIComponent(a));};
 }
 function applyPending(){if(S.pendD&&!$('#ov').classList.contains('on')){D=S.pendD;S.pendD=null;S.soft=true;boot();return true}return false}
 function boot(){
